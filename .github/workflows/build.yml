@@ -28,6 +28,24 @@ jobs:
         working-directory: proyecto
         run: gradle :app:assembleDebug
 
+      - name: Firmar APK permanentemente
+        env:
+          KS_BASE64: ${{ secrets.FLOWTUBE_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.FLOWTUBE_STORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.FLOWTUBE_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.FLOWTUBE_KEY_ALIAS }}
+        run: |
+          set -e
+          umask 077
+          ks=$(mktemp)
+          trap 'rm -f "$ks"' EXIT
+          printf '%s' "$KS_BASE64" | base64 -d > "$ks"
+          apk=proyecto/app/build/outputs/apk/debug/app-debug.apk
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$signer" sign --ks "$ks" --ks-type PKCS12 --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out "$apk.signed.apk" "$apk"
+          "$signer" verify --verbose --print-certs "$apk.signed.apk"
+          mv "$apk.signed.apk" "$apk"
+
       - uses: actions/upload-artifact@v4
         with:
           name: FlowTube-Audio-Lab
