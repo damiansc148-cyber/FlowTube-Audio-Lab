@@ -57,3 +57,5 @@ jobs:
         with:
           name: FlowTube-DJ-2.9-Cast-APK
           path: proyecto/app/build/outputs/apk/debug/app-debug.apk
+
+# Build the integrated Cast beta without replacing the original app source.
