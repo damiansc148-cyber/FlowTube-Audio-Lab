@@ -1,4 +1,4 @@
-name: Compilar APK
+name: Compilar FlowTube DJ Cast Beta
 
 on: [workflow_dispatch, push]
 
@@ -18,11 +18,15 @@ jobs:
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-35 platforms;android-36 build-tools;35.0.0'
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.11.1'
+
+      - name: Pruebas de reproducción y Cast
+        working-directory: proyecto
+        run: node --test tests/*.cjs
 
       - name: Compilar APK
         working-directory: proyecto
@@ -48,5 +52,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: FlowTube-Audio-Lab
+          name: FlowTube-DJ-Cast-2.2-Beta
           path: proyecto/app/build/outputs/apk/debug/app-debug.apk
