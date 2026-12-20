@@ -1,4 +1,4 @@
-name: Compilar FlowTube DJ Cast Beta
+name: Compilar FlowTube DJ Pantalla Beta
 
 on: [workflow_dispatch, push]
 
@@ -52,5 +52,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: FlowTube-DJ-Cast-2.2-Beta
+          name: FlowTube-DJ-Pantalla-2.3-Beta
           path: proyecto/app/build/outputs/apk/debug/app-debug.apk
