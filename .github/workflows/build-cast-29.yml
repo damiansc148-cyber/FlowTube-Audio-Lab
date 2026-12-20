@@ -1,0 +1,59 @@
+name: Compilar FlowTube DJ 2.9 Cast integrado
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [cast-2.9]
+    paths: ['FlowTube-DJ-2.9-Cast-source.zip', '.github/workflows/build-cast-29.yml']
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descomprimir proyecto
+        run: unzip -o FlowTube-DJ-2.9-Cast-source.zip -d proyecto
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Verificar motor y controles
+        run: node --test proyecto/tests/*.cjs
+
+      - name: Compilar APK
+        working-directory: proyecto
+        run: gradle :app:assembleDebug
+
+      - name: Firmar APK permanentemente
+        env:
+          KS_BASE64: ${{ secrets.FLOWTUBE_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.FLOWTUBE_STORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.FLOWTUBE_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.FLOWTUBE_KEY_ALIAS }}
+        run: |
+          set -e
+          umask 077
+          ks=$(mktemp)
+          trap 'rm -f "$ks"' EXIT
+          printf '%s' "$KS_BASE64" | base64 -d > "$ks"
+          apk=proyecto/app/build/outputs/apk/debug/app-debug.apk
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$signer" sign --ks "$ks" --ks-type PKCS12 --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out "$apk.signed.apk" "$apk"
+          "$signer" verify --verbose --print-certs "$apk.signed.apk"
+          mv "$apk.signed.apk" "$apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlowTube-DJ-2.9-Cast-APK
+          path: proyecto/app/build/outputs/apk/debug/app-debug.apk
